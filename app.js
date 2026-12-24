@@ -1,6 +1,6 @@
 'use strict';
-const VERSION='1.2.1+5cdbddfa79a8', URL_BASE='https://dvfnbeuwnuvnynrgvugf.supabase.co', KEY='sb_publishable_gYpZD45D4IhyVb1HaxaBtw_ZH7v5hgq', BUCKET='project-attachments';
-const SOURCE_COMMIT='5cdbddfa79a88315ee81444c3ec811664cdd59a4';
+const VERSION='1.2.1+15937bdfb9ae', URL_BASE='https://dvfnbeuwnuvnynrgvugf.supabase.co', KEY='sb_publishable_gYpZD45D4IhyVb1HaxaBtw_ZH7v5hgq', BUCKET='project-attachments';
+const SOURCE_COMMIT='15937bdfb9ae356b5492853beaaf55766214849f';
 const api=window.supabase?.createClient(URL_BASE,KEY,{auth:{storageKey:'wbb-project-auth-v1',persistSession:true,autoRefreshToken:true,detectSessionInUrl:false}});
 const $=s=>document.querySelector(s), esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])), id=()=>crypto.randomUUID(), today=()=>new Date().toLocaleDateString('en-CA',{timeZone:'Asia/Singapore'}), now=()=>new Date().toISOString(), statuses=['Idea','Planning','In Progress','On Hold','Completed'], colors={Lavender:['#6858be','#eae6fc'],Sage:['#387b62','#dceee5'],Sky:['#3d74ac','#dceafa'],Rose:['#a35479','#f4e3ec']};
 const empty=()=>({projects:[],categories:[],prefs:{font:100,accent:'Lavender',dark:false}}), makeProject=name=>({id:id(),name,status:'Idea',category:'',description:'',objectives:'',scope:'',start:'',due:'',plan:'',tasks:[],phases:[],logs:[],resources:[],deliverables:[],reviews:[],updated:now()}), makeTask=name=>({id:id(),name,description:'',notes:'',start:'',due:'',done:false,taskStatus:'todo',subtasks:[]});
@@ -240,7 +240,7 @@ function render(){
  prefs();
  nav.innerHTML=[['Projects','▤'],['Progress','◒'],['Settings','⚙']].map(([p,i])=>btn('<b>'+i+'</b>'+p,'nav',page===p?'active':'','data-page="'+p+'"')).join('');
  let p=curr();nav.hidden=!!p;document.body.classList.toggle('in-workspace',!!p);
- app.innerHTML=(conflict?'<div class="card notice"><b>Another device has newer changes.</b><p>Your local draft is preserved. Export before choosing the cloud version.</p>'+btn('Export local draft','export')+btn('Use cloud version','resolve-conflict','danger')+'</div>':'')+(p?workspace(p):({Projects:projects,Progress:progressPage,Settings:settings}[page]||projects)())+'<footer><span>v'+VERSION+'</span>'+btn('Check update','update')+'</footer>';
+ app.innerHTML=(conflict?'<div class="card notice"><b>Another device has newer changes.</b><p>Your local draft is preserved. Export before choosing the cloud version.</p>'+btn('Export local draft','export')+btn('Use cloud version','resolve-conflict','danger')+'</div>':'')+(p?workspace(p):({Projects:projects,Progress:progressPage,Settings:settings}[page]||projects)())+'<footer><span style="opacity:0;pointer-events:none;user-select:none" aria-hidden="true">v'+VERSION+'</span>'+btn('Check update','update')+'</footer>';
  if($('#kanban'))$('#kanban').scrollLeft=boardScroll;
  prunePhotos();hydratePhotos(app);
  if($('#plan-inline')){const el=$('#plan-inline');const resize=()=>{el.style.height='auto';el.style.height=el.scrollHeight+'px'};resize();el.oninput=()=>{p.plan=el.value;resize();mutate(p)}}
