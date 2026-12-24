@@ -1,5 +1,6 @@
 'use strict';
-const VERSION='1.2.0', URL_BASE='https://dvfnbeuwnuvnynrgvugf.supabase.co', KEY='sb_publishable_gYpZD45D4IhyVb1HaxaBtw_ZH7v5hgq', BUCKET='project-attachments';
+const VERSION='1.2.1+5cdbddfa79a8', URL_BASE='https://dvfnbeuwnuvnynrgvugf.supabase.co', KEY='sb_publishable_gYpZD45D4IhyVb1HaxaBtw_ZH7v5hgq', BUCKET='project-attachments';
+const SOURCE_COMMIT='5cdbddfa79a88315ee81444c3ec811664cdd59a4';
 const api=window.supabase?.createClient(URL_BASE,KEY,{auth:{storageKey:'wbb-project-auth-v1',persistSession:true,autoRefreshToken:true,detectSessionInUrl:false}});
 const $=s=>document.querySelector(s), esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])), id=()=>crypto.randomUUID(), today=()=>new Date().toLocaleDateString('en-CA',{timeZone:'Asia/Singapore'}), now=()=>new Date().toISOString(), statuses=['Idea','Planning','In Progress','On Hold','Completed'], colors={Lavender:['#6858be','#eae6fc'],Sage:['#387b62','#dceee5'],Sky:['#3d74ac','#dceafa'],Rose:['#a35479','#f4e3ec']};
 const empty=()=>({projects:[],categories:[],prefs:{font:100,accent:'Lavender',dark:false}}), makeProject=name=>({id:id(),name,status:'Idea',category:'',description:'',objectives:'',scope:'',start:'',due:'',plan:'',tasks:[],phases:[],logs:[],resources:[],deliverables:[],reviews:[],updated:now()}), makeTask=name=>({id:id(),name,description:'',notes:'',start:'',due:'',done:false,taskStatus:'todo',subtasks:[]});
@@ -27,14 +28,14 @@ function setTaskStatus(t,v){
 function boardItems(p){return [...p.tasks.map(t=>({t,phase:null})),...p.phases.flatMap(phase=>phase.tasks.map(t=>({t,phase})))]}
 function taskStatusOptions(t){return TASK_COLUMNS.map(([key,label])=>'<option value="'+key+'" '+(taskStatus(t)===key?'selected':'')+'>'+label+'</option>').join('')}
 function statusName(t){return TASK_COLUMNS.find(([key])=>key===taskStatus(t))[1]}
-let state=empty(), user=null, rev=0, dirty=false, saving=false, conflict=false, remote=null, started=false, timer, page='Projects', pid=null, tid=null, activeTab='Overview', notesEditing=false, boardScroll=0, search='', message='', cacheOk=true, editDepth=0;
+let state=empty(), user=null, rev=0, dirty=false, saving=false, conflict=false, remote=null, started=false, timer, page='Projects', pid=null, tid=null, activeTab='Overview', projectFiles=false, notesEditing=false, boardScroll=0, search='', message='', cacheOk=true, editDepth=0;
 const app=$('#app'), nav=$('#nav'), dlg=$('#dialog'), curr=()=>state.projects.find(p=>p.id===pid), cacheKey=()=>user?'wbb-project-data-v1:'+user.id:null;
 function syncText(t){$('#sync').textContent=t}
 function persist(){if(!user)return;try{localStorage.setItem(cacheKey(),JSON.stringify({state,rev,dirty}));cacheOk=true}catch(e){cacheOk=false;syncText('Local storage unavailable — keep app open')}}
 function mutate(p){if(p)p.updated=now();dirty=true;persist();syncText('Saving…');clearTimeout(timer);timer=setTimeout(sync,350)}
 function prefs(){let p=state.prefs;document.documentElement.style.fontSize=(p.font||100)*.16+'px';document.body.classList.toggle('dark',!!p.dark);let c=colors[p.accent]||colors.Lavender;document.documentElement.style.setProperty('--accent',c[0]);document.documentElement.style.setProperty('--soft',p.dark?'#393653':c[1])}
 async function pull(){const {data,error}=await api.from('project_snapshots').select('revision,state').eq('user_id',user.id).maybeSingle();if(error)throw error;return data}
-function adopt(row){state=row?.state||empty();rev=Number(row?.revision||0);dirty=false;conflict=false;remote=null;persist();prefs();if(pid&&!curr()){pid=null;tid=null;activeTab='Overview';notesEditing=false;editDepth=0}if(tid&&(!curr()||!findTask(curr(),tid)))tid=null;render()}
+function adopt(row){state=row?.state||empty();rev=Number(row?.revision||0);dirty=false;conflict=false;remote=null;persist();prefs();if(pid&&!curr()){pid=null;tid=null;activeTab='Overview';projectFiles=false;notesEditing=false;editDepth=0}if(tid&&(!curr()||!findTask(curr(),tid)))tid=null;render()}
 async function sync(){if(!user||!started||saving||conflict)return;if(!dirty){await refresh();return}saving=true;const snapshot=structuredClone(state), oldRev=rev, uid=user.id;try{let result=oldRev?await api.from('project_snapshots').update({state:snapshot,revision:oldRev+1,updated_at:now()}).eq('user_id',uid).eq('revision',oldRev).select('revision').maybeSingle():await api.from('project_snapshots').insert({user_id:uid,state:snapshot,revision:1}).select('revision').single();if(!user||user.id!==uid)return;if(result.error&&result.error.code!=='23505')throw result.error;if(!result.data){remote=await pull();conflict=true;syncText('Sync conflict · local changes retained');render();return}rev=Number(result.data.revision);dirty=JSON.stringify(snapshot)!==JSON.stringify(state);persist();syncText(dirty?'Saving…':'Synced');}catch(e){syncText('Offline / sync failed · retry');message='Sync failed. Your local draft is retained. '+(e.message||'');}finally{saving=false;if(dirty&&!conflict&&JSON.stringify(snapshot)!==JSON.stringify(state))timer=setTimeout(sync,350)}}
 async function refresh(){if(!started||!user||dirty||saving||conflict||dlg.open||editDepth)return;try{let row=await pull();if(!dirty&&Number(row?.revision||0)>rev)adopt(row);syncText('Synced')}catch(e){syncText('Offline · saved local copy')}}
 async function start(session){if(!session){login();return}if(user?.id!==session.user.id)clearPhotoCache();user=session.user;let local;try{local=JSON.parse(localStorage.getItem(cacheKey())||'null')}catch{}if(local){state=local.state;rev=local.rev;dirty=local.dirty}try{let row=await pull();started=true;if(dirty){if(Number(row?.revision||0)!==rev){conflict=true;remote=row}else{sync()}}else adopt(row);syncText(conflict?'Sync conflict':dirty?'Saving…':'Synced')}catch(e){if(!local){app.innerHTML='<div class="card notice">Could not load cloud data. No changes will be made.<button data-action="retry-load">Retry</button></div>';return}started=true;syncText('Offline · local copy')}prefs();render()}
@@ -55,7 +56,7 @@ function projects(){
 function progressPage(){return '<h1>Your progress</h1><div class="card"><h2>All actionable tasks</h2>'+progress(counts(state.projects.flatMap(allTasks)))+'</div><div class="section"><h2>Project progress</h2>'+state.projects.map(p=>'<div class="card project" data-action="open" data-id="'+p.id+'" tabindex="0" role="button"><div class="row"><h3>'+esc(p.name)+'</h3>'+tag(p)+'</div>'+progress(counts(allTasks(p)))+'</div>').join('')+'</div><div class="section"><h2>Schedule</h2><div class="card">'+listSchedule(schedule())+'</div></div>'}
 function field(label,key,value,type='text',extra=''){return '<div class="field"><label for="f-'+key+'">'+label+'</label>'+(type==='textarea'?'<textarea id="f-'+key+'" name="'+key+'" '+extra+'>'+esc(value)+'</textarea>':type==='select'?'<select id="f-'+key+'" name="'+key+'" '+extra+'>'+value+'</select>':'<input id="f-'+key+'" name="'+key+'" type="'+type+'" value="'+esc(value)+'" '+extra+'>')+'</div>'}
 function modal(title,fields,onSubmit,submit='Save'){dlg.innerHTML='<div class="row"><h2>'+esc(title)+'</h2>'+btn('✕','close-dialog','plain')+'</div><form id="modalform">'+fields+'<p class="notice" id="modalerr"></p><div class="row">'+btn('Cancel','close-dialog','plain')+'<button type="submit" class="primary">'+esc(submit)+'</button></div></form>';dlg.showModal();$('#modalform').onsubmit=async e=>{e.preventDefault();let b=e.target.querySelector('[type=submit]');b.disabled=true;try{await onSubmit(Object.fromEntries(new FormData(e.target)));dlg.close();render()}catch(e){$('#modalerr').textContent=e.message||String(e);b.disabled=false}}}
-function editProject(p){modal(p?'Edit project':'New project',field('Project name','name',p?.name||'','text','required maxlength="180"')+(p?field('Status','status',options(statuses,p.status),'select')+field('Category','category',p.category,'text','list="categories"')+'<datalist id="categories">'+state.categories.map(x=>'<option value="'+esc(x)+'">').join('')+'</datalist>'+field('Start date','start',p.start,'date')+field('Target date','due',p.due,'date')+field('Description','description',p.description,'textarea'):''),f=>{let name=f.name.trim();if(!name)throw Error('Enter a project name.');if(p){Object.assign(p,f,{name,category:f.category.trim()});if(p.category&&!state.categories.includes(p.category))state.categories.push(p.category)}else{p=makeProject(name);state.projects.push(p);page='Projects';pid=p.id;tid=null;activeTab='Overview';notesEditing=false;editDepth=0;boardScroll=0}mutate(p)},p?'Save':'Create project')}
+function editProject(p){modal(p?'Edit project':'New project',field('Project name','name',p?.name||'','text','required maxlength="180"')+(p?field('Status','status',options(statuses,p.status),'select')+field('Category','category',p.category,'text','list="categories"')+'<datalist id="categories">'+state.categories.map(x=>'<option value="'+esc(x)+'">').join('')+'</datalist>'+field('Start date','start',p.start,'date')+field('Target date','due',p.due,'date')+field('Description','description',p.description,'textarea'):''),f=>{let name=f.name.trim();if(!name)throw Error('Enter a project name.');if(p){Object.assign(p,f,{name,category:f.category.trim()});if(p.category&&!state.categories.includes(p.category))state.categories.push(p.category)}else{p=makeProject(name);state.projects.push(p);page='Projects';pid=p.id;tid=null;activeTab='Overview';projectFiles=false;notesEditing=false;editDepth=0;boardScroll=0}mutate(p)},p?'Save':'Create project')}
 
 
 
@@ -102,7 +103,7 @@ function board(p){
  }).join('')+'</div>'
 }
 function projectMenu(p){
- dlg.innerHTML='<div class="row"><h2>Project options</h2>'+btn('✕','close-dialog','plain','aria-label="Close"')+'</div><div class="stack">'+btn('Move project up','move-project','', 'data-dir="-1"')+btn('Move project down','move-project','', 'data-dir="1"')+btn('Delete project','delete-project','danger')+'</div>';
+ dlg.innerHTML='<div class="row"><h2>Project options</h2>'+btn('✕','close-dialog','plain','aria-label="Close"')+'</div><div class="stack">'+btn('Project files','project-files')+btn('Move project up','move-project','', 'data-dir="-1"')+btn('Move project down','move-project','', 'data-dir="1"')+btn('Delete project','delete-project','danger')+'</div>';
  dlg.showModal()
 }
 function legacySection(label,body){return '<details class="legacy-section"><summary>'+label+'</summary><div class="legacy-body">'+body+'</div></details>'}
@@ -226,6 +227,7 @@ function projectProgress(p){
 function workspace(p){
  let content;
  if(activeTab==='Tasks'&&tid){const q=findTask(p,tid);if(q)content=taskDetails(p,q);else tid=null}
+ if(projectFiles)content=btn('← Overview','close-project-files','plain')+resourceSection(p,'resources','Reference materials')+resourceSection(p,'deliverables','Deliverables');
  if(!content)content=activeTab==='Overview'?overview(p):activeTab==='Progress'?projectProgress(p):'<div class="task-board-progress">'+progress(counts(allTasks(p)))+'</div>'+board(p);
  return '<div class="classic-workspace"><aside class="workspace-sidebar">'+btn('← My Projects','back','sidebar-back')+'<div class="workspace-toc" role="navigation" aria-label="Project navigation">'+WORKSPACE_TABS.map(([label,icon])=>btn('<span aria-hidden="true">'+icon+'</span><span>'+label+'</span>','workspace-tab','sidebar-item '+(label===activeTab?'active':''),'data-tab="'+label+'" '+(label===activeTab?'aria-current="page"':''))).join('')+'</div></aside><div class="workspace-content">'+(activeTab==='Tasks'&&tid?'':workspaceTitle(p))+content+'</div></div>';
 }
@@ -250,19 +252,35 @@ function move(a,item,dir){let i=a.indexOf(item),j=i+Number(dir);if(i>=0&&j>=0&&j
 function remove(a,item){let i=a.indexOf(item);if(i>=0)a.splice(i,1)}
 const validLink=s=>{let u=new URL(s);if(!['https:','http:'].includes(u.protocol))throw Error('Use an HTTP or HTTPS link.');return u.href};
 async function fileModal(p,key){modal('Add attachment',field('Display name','name','','text')+'<div class="field"><label for="upload">File (max 50 MB)</label><input id="upload" type="file" required></div>',async f=>{let file=$('#upload').files[0];if(!file||file.size>50*1024*1024)throw Error('Choose a file under 50 MB.');let path=user.id+'/'+id()+'/'+file.name.replace(/[\/\\]/g,'_');let {error}=await api.storage.from(BUCKET).upload(path,file,{upsert:false});if(error)throw error;p[key].push({id:id(),name:f.name.trim()||file.name,path});mutate(p)})}
-async function checkUpdate(){try{if(dirty)await sync();if(dirty||saving||conflict)throw Error('Resolve pending sync before updating.');let r=await fetch('./release.json?'+Date.now(),{cache:'no-store'});if(!r.ok)throw Error('Release metadata unavailable');let v=await r.json();if(v.version===VERSION){alert('You are up to date.');return}let reg=await navigator.serviceWorker?.getRegistration();if(reg)await reg.update();location.reload()}catch(e){alert(e.message)}}
+async function checkUpdate(){
+ try{
+  if(dirty)await sync();if(dirty||saving||conflict)throw Error('Resolve pending sync before updating.');
+  const r=await fetch('./release.json?verify='+Date.now(),{cache:'no-store'});
+  if(!r.ok)throw Error('Release metadata unavailable. Try again online.');
+  const v=await r.json();
+  if(!/^[0-9a-f]{40}$/.test(v.source_commit||'')||typeof v.version!=='string')throw Error('Release metadata incomplete.');
+  const reg=await navigator.serviceWorker?.getRegistration();
+  if(reg)await reg.update().catch(()=>{});
+  if(v.version===VERSION&&v.source_commit===SOURCE_COMMIT){alert('You are up to date.');return}
+  const url=new URL(location.href);url.searchParams.set('v',v.source_commit.slice(0,12));url.searchParams.set('refresh',Date.now());
+  location.replace(url.href);
+ }catch(e){alert(e.message)}
+}
+
 document.addEventListener('click',async e=>{let el=e.target.closest('[data-action]');if(!el||el.type==='checkbox'||el.tagName==='SELECT')return;let a=el.dataset.action,d=el.dataset,p=curr(),ph=p?.phases.find(x=>x.id===d.id),q=p&&findTask(p,d.id),list=p?.[d.list],item=list?.find(x=>x.id===d.id);try{switch(a){
-case 'nav':page=d.page;pid=null;tid=null;activeTab='Overview';notesEditing=false;editDepth=0;boardScroll=0;render();scrollTo(0,0);break;
-case 'open':pid=d.id;tid=null;activeTab='Overview';notesEditing=false;editDepth=0;boardScroll=0;page='Projects';render();if($('#kanban'))$('#kanban').scrollLeft=0;scrollTo(0,0);break;
-case 'back':pid=null;tid=null;activeTab='Overview';notesEditing=false;editDepth=0;boardScroll=0;page='Projects';render();scrollTo(0,0);break;
+case 'nav':page=d.page;pid=null;tid=null;activeTab='Overview';projectFiles=false;notesEditing=false;editDepth=0;boardScroll=0;render();scrollTo(0,0);break;
+case 'open':pid=d.id;tid=null;activeTab='Overview';projectFiles=false;notesEditing=false;editDepth=0;boardScroll=0;page='Projects';render();if($('#kanban'))$('#kanban').scrollLeft=0;scrollTo(0,0);break;
+case 'back':pid=null;tid=null;activeTab='Overview';projectFiles=false;notesEditing=false;editDepth=0;boardScroll=0;page='Projects';render();scrollTo(0,0);break;
 case 'project-menu':projectMenu(p);break;
-case 'workspace-tab':if(!WORKSPACE_TABS.some(([x])=>x===d.tab))break;activeTab=d.tab;tid=null;notesEditing=false;editDepth=0;render();scrollTo(0,0);break;
+case 'project-files':dlg.close();projectFiles=true;activeTab='Overview';tid=null;notesEditing=false;editDepth=0;render();scrollTo(0,0);break;
+case 'close-project-files':projectFiles=false;render();scrollTo(0,0);break;
+case 'workspace-tab':if(!WORKSPACE_TABS.some(([x])=>x===d.tab))break;activeTab=d.tab;projectFiles=false;tid=null;notesEditing=false;editDepth=0;render();scrollTo(0,0);break;
 case 'toggle-notes':notesEditing=!notesEditing;editDepth=notesEditing?1:0;render();if(notesEditing)$('#plan-inline')?.focus();break;
 case 'photo-upload':photoModal(p,d.photo);break;
 case 'photo-view':photoViewer(p,d.photo);break;
 case 'photo-remove':{const photo=photoById(p,d.photo);if(photo&&confirm('Remove this photo from the project?')){if(d.photo==='cover')delete p.coverPhoto;else remove(p.photos,photo);mutate(p);render()}break;}
 
-case 'open-task':tid=d.id;activeTab='Tasks';notesEditing=false;editDepth=0;render();scrollTo(0,0);break;
+case 'open-task':tid=d.id;activeTab='Tasks';projectFiles=false;notesEditing=false;editDepth=0;render();scrollTo(0,0);break;
 case 'back-task':tid=d.id||null;render();scrollTo(0,0);break;
 case 'jump-column':{const col=[...$('#kanban').querySelectorAll('.kanban-column')].find(x=>x.dataset.column===d.column);if(col)$('#kanban').scrollTo({left:col.getBoundingClientRect().left-$('#kanban').getBoundingClientRect().left+$('#kanban').scrollLeft,behavior:'smooth'});break;}
 case 'new-project':editProject();break;case 'edit-project':editProject(p);break;
@@ -291,7 +309,7 @@ case 'remove-category':if(confirm('Remove category? Projects will be kept.')){st
 case 'sync':await sync();if(message)alert(message);break;
 case 'export':{let b=new Blob([JSON.stringify(state,null,2)],{type:'application/json'}),u=window.URL.createObjectURL(b),a=document.createElement('a');a.href=u;a.download='wbb-project-backup-'+today()+'.json';a.click();setTimeout(()=>window.URL.revokeObjectURL(u),1000);break}
 case 'resolve-conflict':if(confirm('Use cloud version? Export your local draft first. This replaces only the local draft.')){adopt(await pull());syncText('Synced')}break;
-case 'logout':if(dirty)await sync();if(dirty||saving||conflict)throw Error('Pending changes. Resolve sync before signing out.');await api.auth.signOut({scope:'local'});localStorage.removeItem(cacheKey());state=empty();pid=null;tid=null;activeTab='Overview';notesEditing=false;editDepth=0;boardScroll=0;page='Projects';login();break;
+case 'logout':if(dirty)await sync();if(dirty||saving||conflict)throw Error('Pending changes. Resolve sync before signing out.');await api.auth.signOut({scope:'local'});localStorage.removeItem(cacheKey());state=empty();pid=null;tid=null;activeTab='Overview';projectFiles=false;notesEditing=false;editDepth=0;boardScroll=0;page='Projects';login();break;
 case 'retry-load':await start((await api.auth.getSession()).data.session);break;
 case 'update':await checkUpdate();break;
 }}catch(err){alert(err.message||String(err))}});
@@ -305,5 +323,6 @@ document.addEventListener('change',e=>{
 });
 document.addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target.getAttribute('role')==='button'){e.preventDefault();e.target.click()}});
 window.addEventListener('online',sync);window.addEventListener('focus',()=>dirty?sync():refresh());window.addEventListener('beforeunload',e=>{if(dirty&&!cacheOk){e.preventDefault();e.returnValue=''}});setInterval(()=>dirty?sync():refresh(),15000);
-if('serviceWorker'in navigator)navigator.serviceWorker.register('./sw.js').catch(console.warn);
+if('serviceWorker'in navigator)navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'}).catch(console.warn);
 if(api)api.auth.getSession().then(({data,error})=>error?login(error.message):start(data.session)).catch(e=>login(e.message));else login('Connection library unavailable. Reload while online.');
+
