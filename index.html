@@ -79,4 +79,97 @@ body.dark{--todo-bg:#34304b;--todo-line:#4d456a;--todo-ink:#d8c8ff;--doing-bg:#4
 @media(min-width:760px){.portfolio-grid{grid-template-columns:repeat(3,minmax(0,1fr))}.project-search{max-width:440px}}
 @media(max-width:380px){.kanban-column{flex-basis:90%}.projects-heading h1{margin-bottom:22px}}
 
-</style></head><body><header><div class="brand">WBB / Project</div><div id="sync" role="status"></div></header><main id="app"><p class="muted">Loading WBB Project…</p></main><nav id="nav" hidden></nav><dialog id="dialog"></dialog><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js"></script><script src="./app.js?v=1.1.0"></script></body></html>
+/* V1.2 — classic project contents and integrated workspace. */
+body.in-workspace{padding-bottom:env(safe-area-inset-bottom)}
+body.in-workspace header,body.in-workspace main{max-width:1280px}
+body.in-workspace main{padding-top:12px}
+.classic-workspace{display:grid;grid-template-columns:minmax(146px,190px) minmax(0,1fr);gap:20px;align-items:start;min-width:0}
+.workspace-sidebar{position:sticky;top:12px;min-width:0;padding:10px;background:var(--card);border:1px solid var(--line);border-radius:17px}
+.sidebar-back{color:var(--muted);padding:8px 5px;background:transparent;width:100%;text-align:left;font-size:.84rem;font-weight:600}
+.workspace-toc{display:grid;gap:6px;margin-top:9px}
+.sidebar-item{display:flex;align-items:center;gap:11px;min-width:0;text-align:left;padding:11px 12px;background:transparent;border-radius:10px;color:var(--muted);font-size:.93rem}
+.sidebar-item.active{background:var(--soft);color:var(--accent);font-weight:750}
+.sidebar-item span:first-child{font-size:1.1rem;flex:none}
+.sidebar-item span:last-child{min-width:0;overflow-wrap:anywhere}
+.workspace-content{min-width:0;overflow-wrap:anywhere}
+.workspace-title{margin-bottom:14px;align-items:center;flex-wrap:wrap}
+.workspace-title>div:first-child{min-width:0;flex:1}
+.workspace-title h1{font-size:clamp(1.65rem,4vw,2.65rem);margin:0 0 8px}
+.workspace-actions{display:flex;gap:2px;flex:none}
+.workspace-actions button{padding:8px 12px}
+.overview-top,.overview-middle{display:grid;grid-template-columns:minmax(0, .9fr) minmax(0, 1.1fr);gap:12px;align-items:stretch;margin-bottom:12px}
+.overview-top .card,.overview-middle .card{margin:0;min-width:0;border-radius:15px}
+.overview-middle{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+.overview-cover{padding:0;overflow:hidden;display:flex;flex-direction:column}
+.overview-cover>div:first-child{flex:1;cursor:default;min-height:0}
+.overview-cover>div[role=button]{cursor:pointer}
+.photo-frame,.photo-placeholder{position:relative;aspect-ratio:4/3;width:100%;overflow:hidden;background:var(--soft);display:grid;place-items:center;min-width:0;color:var(--muted)}
+.overview-cover .photo-frame,.overview-cover .photo-placeholder{height:100%;min-height:155px;max-height:310px}
+.photo-placeholder{background:linear-gradient(145deg,var(--soft),var(--card));display:flex;flex-direction:column;justify-content:center;gap:5px;font-size:.8rem}
+.photo-placeholder span:first-child{font-size:2.4rem;color:var(--accent)}
+.photo-frame img{width:100%;height:100%;object-fit:cover;position:absolute;inset:0;opacity:0}
+.photo-frame img.loaded{opacity:1}
+.photo-load{font-size:.8rem;padding:10px;text-align:center}
+.photo-load[hidden]{display:none}
+.photo-actions{display:flex;justify-content:flex-end;flex-wrap:wrap;gap:0;padding:2px 4px}
+.photo-actions button{font-size:.76rem;padding:5px 8px;min-height:44px}
+.portfolio-cover{margin:-19px -20px 0;overflow:hidden;border-radius:19px 19px 0 0}
+.portfolio-cover .photo-frame{aspect-ratio:16/9}
+.overview-progress{display:flex;flex-direction:column;justify-content:center;gap:8px}
+.overview-progress h2{font-size:1.1rem}
+.big-percent{font-size:1.8rem;line-height:1;color:var(--accent)}
+.overview-progress .progress{height:11px;margin:5px 0 10px}
+.project-stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px}
+.metric{background:var(--bg);padding:9px 3px;border-radius:8px;display:flex;flex-direction:column;align-items:center;text-align:center;min-width:0;gap:3px}
+.metric span{font-size:.66rem;line-height:1.2;overflow-wrap:anywhere}
+.metric b{font-size:1.15rem}
+.metric.done{background:var(--done-bg);color:var(--done-ink)}
+.metric.doing{background:var(--doing-bg);color:var(--doing-ink)}
+.metric.todo{background:var(--todo-bg);color:var(--todo-ink)}
+.overview-middle h2{font-size:1.13rem}
+.overview-middle .row button{font-size:.8rem;padding:6px}
+.phase-progress-row{margin-top:14px}
+.phase-progress-row .row{gap:4px;flex-wrap:nowrap;font-size:.9rem}
+.phase-progress-row .row b{min-width:0;overflow-wrap:anywhere}
+.phase-progress-row strong{flex:none;color:var(--accent);font-size:.82rem}
+.phase-progress-row .progress{margin:7px 0;height:7px}
+.recent-task{display:flex;align-items:center;gap:8px;min-width:0;width:100%;text-align:left;background:transparent;padding:7px 0;font-weight:500;font-size:.9rem;border-bottom:1px solid var(--line);border-radius:0}
+.recent-task span:nth-child(2){flex:1;min-width:0;overflow-wrap:anywhere}
+.recent-task span:last-child{color:var(--muted)}
+.recent-icon{color:var(--accent)}
+.overview-notes{position:relative}
+.overview-notes .project-desc{margin:12px 0;padding-bottom:12px;border-bottom:1px solid var(--line);color:var(--muted)}
+#plan-inline{display:block;width:100%;min-height:120px;max-height:none;resize:vertical;overflow-y:hidden;line-height:1.6}
+.photo-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,145px),1fr));gap:10px;margin-top:12px}
+.photo-tile{border:1px solid var(--line);border-radius:12px;overflow:hidden;min-width:0}
+.photo-thumb{padding:0;display:block;width:100%;min-width:0;border-radius:0;overflow:hidden}
+.photo-thumb .photo-frame{aspect-ratio:4/3}
+.photo-view{margin-top:12px}
+.photo-view .photo-frame{aspect-ratio:auto;min-height:200px;height:min(62dvh,640px);background:var(--bg)}
+.photo-view .photo-frame img{object-fit:contain}
+.workspace-content .board-title{margin-top:12px}
+.workspace-content .schedule{flex-wrap:wrap}
+.workspace-content .schedule>div{flex:1;min-width:0}
+.workspace-content .schedule .date{overflow-wrap:anywhere}
+@media(max-width:980px){.classic-workspace{grid-template-columns:minmax(130px,160px) minmax(0,1fr);gap:12px}.workspace-content .kanban{display:flex;overflow-x:auto;overscroll-behavior-x:contain;scroll-snap-type:x mandatory;padding-bottom:10px;gap:10px;max-width:100%}.workspace-content .kanban-column{flex:0 0 48%;scroll-snap-align:start}.workspace-content .board-jumps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-bottom:10px}.workspace-content .jump{font-size:.8rem;padding:7px 3px;white-space:normal}.jump.todo{background:var(--todo-bg);color:var(--todo-ink)}.jump.in-progress{background:var(--doing-bg);color:var(--doing-ink)}.jump.completed{background:var(--done-bg);color:var(--done-ink)}}
+@media(max-width:720px){
+ .classic-workspace{display:block}
+ .workspace-sidebar{top:0;z-index:5;margin-bottom:15px;padding:5px 8px 8px;box-shadow:0 2px 12px #17203208}
+ .sidebar-back{padding:5px 8px;min-height:40px}
+ .workspace-toc{grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;margin:0}
+ .sidebar-item{justify-content:center;gap:5px;font-size:.82rem;padding:6px 3px;min-height:44px}
+ .sidebar-item span:first-child{font-size:.95rem}
+ .workspace-title h1{font-size:1.75rem}
+ .workspace-actions button{padding:6px 8px}
+ .overview-top{grid-template-columns:minmax(0,1fr);gap:10px}
+ .overview-cover .photo-frame,.overview-cover .photo-placeholder{aspect-ratio:16/9;max-height:235px;height:auto}
+ .overview-middle{grid-template-columns:minmax(0,1fr);gap:10px}
+ .workspace-content .kanban-column{flex-basis:88%;min-height:220px}
+ .photo-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .project-stats{gap:6px}
+ .metric span{font-size:.75rem}
+ body.in-workspace main{padding:10px 14px 16px}
+}
+@media(max-width:380px){.sidebar-item span:first-child{display:none}.workspace-content .kanban-column{flex-basis:90%}.metric span{font-size:.67rem}.photo-actions button{padding:5px 6px}}
+
+</style></head><body><header><div class="brand">WBB / Project</div><div id="sync" role="status"></div></header><main id="app"><p class="muted">Loading WBB Project…</p></main><nav id="nav" hidden></nav><dialog id="dialog"></dialog><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js"></script><script src="./app.js?v=1.2.0"></script></body></html>
