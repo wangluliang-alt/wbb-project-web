@@ -1,6 +1,6 @@
 'use strict';
-const VERSION='1.2.1+15937bdfb9ae', URL_BASE='https://dvfnbeuwnuvnynrgvugf.supabase.co', KEY='sb_publishable_gYpZD45D4IhyVb1HaxaBtw_ZH7v5hgq', BUCKET='project-attachments';
-const SOURCE_COMMIT='15937bdfb9ae356b5492853beaaf55766214849f';
+const VERSION='1.2.1+d21996a3667d', URL_BASE='https://dvfnbeuwnuvnynrgvugf.supabase.co', KEY='sb_publishable_gYpZD45D4IhyVb1HaxaBtw_ZH7v5hgq', BUCKET='project-attachments';
+const SOURCE_COMMIT='d21996a3667dd86fd11e20f9edb394245bd40c11';
 const api=window.supabase?.createClient(URL_BASE,KEY,{auth:{storageKey:'wbb-project-auth-v1',persistSession:true,autoRefreshToken:true,detectSessionInUrl:false}});
 const $=s=>document.querySelector(s), esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])), id=()=>crypto.randomUUID(), today=()=>new Date().toLocaleDateString('en-CA',{timeZone:'Asia/Singapore'}), now=()=>new Date().toISOString(), statuses=['Idea','Planning','In Progress','On Hold','Completed'], colors={Lavender:['#6858be','#eae6fc'],Sage:['#387b62','#dceee5'],Sky:['#3d74ac','#dceafa'],Rose:['#a35479','#f4e3ec']};
 const empty=()=>({projects:[],categories:[],prefs:{font:100,accent:'Lavender',dark:false}}), makeProject=name=>({id:id(),name,status:'Idea',category:'',description:'',objectives:'',scope:'',start:'',due:'',plan:'',tasks:[],phases:[],logs:[],resources:[],deliverables:[],reviews:[],updated:now()}), makeTask=name=>({id:id(),name,description:'',notes:'',start:'',due:'',done:false,taskStatus:'todo',subtasks:[]});
@@ -51,7 +51,7 @@ function listSchedule(rows){return rows.length?rows.map(x=>'<div class="schedule
 function options(a,selected){return a.map(v=>'<option '+(v===selected?'selected':'')+' value="'+esc(v)+'">'+esc(v||'All')+'</option>').join('')}
 function projects(){
  let ps=state.projects.filter(p=>!search||p.name.toLowerCase().includes(search.toLowerCase()));
- return '<section class="projects-heading"><h1>Make things happen.</h1><div class="row"><h2>Projects</h2>'+btn('+ New project','new-project','primary')+'</div></section><div class="project-search"><label class="sr" for="search">Search projects</label><input id="search" type="search" placeholder="Search projects" value="'+esc(search)+'"></div><div class="grid portfolio-grid">'+(ps.length?ps.map(card).join(''):'<div class="card empty">'+(search?'No matching projects.':'Your first project starts with a name.')+'</div>')+'</div>';
+ return '<section class="projects-heading"><h1>Make things happen.</h1><div class="row"><h2>Projects</h2>'+btn('+ New project','new-project','')+'</div></section><div class="project-search"><label class="sr" for="search">Search projects</label><input id="search" type="search" placeholder="Search projects" value="'+esc(search)+'"></div><div class="grid portfolio-grid">'+(ps.length?ps.map(card).join(''):'<div class="card empty">'+(search?'No matching projects.':'Your first project starts with a name.')+'</div>')+'</div>';
 }
 function progressPage(){return '<h1>Your progress</h1><div class="card"><h2>All actionable tasks</h2>'+progress(counts(state.projects.flatMap(allTasks)))+'</div><div class="section"><h2>Project progress</h2>'+state.projects.map(p=>'<div class="card project" data-action="open" data-id="'+p.id+'" tabindex="0" role="button"><div class="row"><h3>'+esc(p.name)+'</h3>'+tag(p)+'</div>'+progress(counts(allTasks(p)))+'</div>').join('')+'</div><div class="section"><h2>Schedule</h2><div class="card">'+listSchedule(schedule())+'</div></div>'}
 function field(label,key,value,type='text',extra=''){return '<div class="field"><label for="f-'+key+'">'+label+'</label>'+(type==='textarea'?'<textarea id="f-'+key+'" name="'+key+'" '+extra+'>'+esc(value)+'</textarea>':type==='select'?'<select id="f-'+key+'" name="'+key+'" '+extra+'>'+value+'</select>':'<input id="f-'+key+'" name="'+key+'" type="'+type+'" value="'+esc(value)+'" '+extra+'>')+'</div>'}
@@ -239,7 +239,7 @@ function render(){
  const opened=[...document.querySelectorAll('.legacy-section[open]')].map(x=>x.querySelector('summary').textContent);
  prefs();
  nav.innerHTML=[['Projects','▤'],['Progress','◒'],['Settings','⚙']].map(([p,i])=>btn('<b>'+i+'</b>'+p,'nav',page===p?'active':'','data-page="'+p+'"')).join('');
- let p=curr();nav.hidden=!!p;document.body.classList.toggle('in-workspace',!!p);
+ let p=curr();nav.hidden=false;document.body.classList.toggle('in-workspace',!!p);
  app.innerHTML=(conflict?'<div class="card notice"><b>Another device has newer changes.</b><p>Your local draft is preserved. Export before choosing the cloud version.</p>'+btn('Export local draft','export')+btn('Use cloud version','resolve-conflict','danger')+'</div>':'')+(p?workspace(p):({Projects:projects,Progress:progressPage,Settings:settings}[page]||projects)())+'<footer><span style="opacity:0;pointer-events:none;user-select:none" aria-hidden="true">v'+VERSION+'</span>'+btn('Check update','update')+'</footer>';
  if($('#kanban'))$('#kanban').scrollLeft=boardScroll;
  prunePhotos();hydratePhotos(app);

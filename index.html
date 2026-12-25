@@ -80,12 +80,12 @@ body.dark{--todo-bg:#34304b;--todo-line:#4d456a;--todo-ink:#d8c8ff;--doing-bg:#4
 @media(max-width:380px){.kanban-column{flex-basis:90%}.projects-heading h1{margin-bottom:22px}}
 
 /* V1.2 — classic project contents and integrated workspace. */
-body.in-workspace{padding-bottom:env(safe-area-inset-bottom)}
+body.in-workspace{padding-bottom:calc(100px + env(safe-area-inset-bottom))}
 body.in-workspace header,body.in-workspace main{max-width:1280px}
 body.in-workspace main{padding-top:12px}
 .classic-workspace{display:grid;grid-template-columns:minmax(146px,190px) minmax(0,1fr);gap:20px;align-items:start;min-width:0}
 .workspace-sidebar{position:sticky;top:12px;min-width:0;padding:10px;background:var(--card);border:1px solid var(--line);border-radius:17px}
-.sidebar-back{color:var(--muted);padding:8px 5px;background:transparent;width:100%;text-align:left;font-size:.84rem;font-weight:600}
+.sidebar-back{color:var(--text);padding:10px 12px;background:var(--soft);width:100%;text-align:left;font-size:1rem;font-weight:700}
 .workspace-toc{display:grid;gap:6px;margin-top:9px}
 .sidebar-item{display:flex;align-items:center;gap:11px;min-width:0;text-align:left;padding:11px 12px;background:transparent;border-radius:10px;color:var(--muted);font-size:.93rem}
 .sidebar-item.active{background:var(--soft);color:var(--accent);font-weight:750}
@@ -155,7 +155,7 @@ body.in-workspace main{padding-top:12px}
 @media(max-width:720px){
  .classic-workspace{display:block}
  .workspace-sidebar{top:0;z-index:5;margin-bottom:15px;padding:5px 8px 8px;box-shadow:0 2px 12px #17203208}
- .sidebar-back{padding:5px 8px;min-height:40px}
+ .sidebar-back{padding:10px 12px;min-height:44px}
  .workspace-toc{grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;margin:0}
  .sidebar-item{justify-content:center;gap:5px;font-size:.82rem;padding:6px 3px;min-height:44px}
  .sidebar-item span:first-child{font-size:.95rem}
@@ -172,5 +172,5 @@ body.in-workspace main{padding-top:12px}
 }
 @media(max-width:380px){.sidebar-item span:first-child{display:none}.workspace-content .kanban-column{flex-basis:90%}.metric span{font-size:.67rem}.photo-actions button{padding:5px 6px}}
 
-</style></head><body><header><div class="brand">WBB / Project</div><div id="sync" role="status"></div></header><main id="app"><p class="muted">Loading WBB Project…</p></main><nav id="nav" hidden></nav><dialog id="dialog"></dialog><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js"></script><script src="./app.15937bdfb9ae.js"></script></body></html>
+</style></head><body><header><div class="brand">WBB / Project</div><div id="sync" role="status"></div></header><main id="app"><p class="muted">Loading WBB Project…</p></main><nav id="nav" hidden></nav><dialog id="dialog"></dialog><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js"></script><script src="./app.d21996a3667d.js"></script></body></html>
 
