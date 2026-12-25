@@ -1,6 +1,6 @@
 'use strict';
-const VERSION='1.2.1+aecf1fc06283', URL_BASE='https://dvfnbeuwnuvnynrgvugf.supabase.co', KEY='sb_publishable_gYpZD45D4IhyVb1HaxaBtw_ZH7v5hgq', BUCKET='project-attachments';
-const SOURCE_COMMIT='aecf1fc06283faab5d295d5c161465f15409ea39';
+const VERSION='1.2.1+824d2b7ad467', URL_BASE='https://dvfnbeuwnuvnynrgvugf.supabase.co', KEY='sb_publishable_gYpZD45D4IhyVb1HaxaBtw_ZH7v5hgq', BUCKET='project-attachments';
+const SOURCE_COMMIT='824d2b7ad4672e24c1d438ade9d23207f07dc084';
 const api=window.supabase?.createClient(URL_BASE,KEY,{auth:{storageKey:'wbb-project-auth-v1',persistSession:true,autoRefreshToken:true,detectSessionInUrl:false}});
 const $=s=>document.querySelector(s), esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])), id=()=>crypto.randomUUID(), today=()=>new Date().toLocaleDateString('en-CA',{timeZone:'Asia/Singapore'}), now=()=>new Date().toISOString(), statuses=['Idea','Planning','In Progress','On Hold','Completed'], colors={Lavender:['#6858be','#eae6fc'],Sage:['#387b62','#dceee5'],Sky:['#3d74ac','#dceafa'],Rose:['#a35479','#f4e3ec']};
 const empty=()=>({projects:[],categories:[],prefs:{font:100,accent:'Lavender',dark:false}}), makeProject=name=>({id:id(),name,status:'Idea',category:'',description:'',objectives:'',scope:'',start:'',due:'',plan:'',tasks:[],phases:[],logs:[],resources:[],deliverables:[],reviews:[],updated:now()}), makeTask=name=>({id:id(),name,description:'',notes:'',start:'',due:'',done:false,taskStatus:'todo',subtasks:[]});
@@ -73,7 +73,7 @@ function editTask(t,arr,p,initial='todo',choosePhase=false){
  const statusOpts=TASK_COLUMNS.map(([key,label])=>'<option value="'+key+'" '+(key===starting?'selected':'')+'>'+label+'</option>').join('');
  const phaseOpts='<option value="">Project task</option>'+p.phases.map(x=>'<option value="'+esc(x.id)+'">'+esc(x.name)+'</option>').join('');
  const optional=(label,body)=>'<details style="margin:10px 0"><summary style="cursor:pointer;color:var(--accent);font-weight:600;padding:8px 0">+ '+label+'</summary>'+body+'</details>';
- const nameField=field('Task name','name',t?.name||'','text','required');
+ const nameField=field('Task name','name',t?.name||'','text',t?'required':'required autofocus autocapitalize="sentences"');
  const dates=field('Start date','start',t?.start||'','date')+field('Target date','due',t?.due||'','date');
  const notes=ta('Description','description',t?.description||'')+ta('Notes','notes',t?.notes||'');
  const phaseField=choosePhase&&p.phases.length?field('Phase (optional)','phase',phaseOpts,'select'):'';
@@ -81,9 +81,9 @@ function editTask(t,arr,p,initial='todo',choosePhase=false){
    if(!f.name.trim())throw Error('Enter a task name.');
    let {taskStatus:next,phase,...fields}=f;
    if(t){if(next!==taskStatus(t)&&!setTaskStatus(t,next))throw Error('Status change cancelled.');Object.assign(t,fields,{name:f.name.trim()})}
-   else {const nt={...makeTask(f.name.trim()),...fields,name:f.name.trim()};setTaskStatus(nt,'todo');const dest=choosePhase&&phase?p.phases.find(x=>x.id===phase)?.tasks:arr;if(!dest)throw Error('Phase is no longer available.');dest.push(nt)}
+   else {const name=f.name.trim().replace(/^./u,c=>c.toUpperCase());const nt={...makeTask(name),...fields,name};setTaskStatus(nt,'todo');const dest=choosePhase&&phase?p.phases.find(x=>x.id===phase)?.tasks:arr;if(!dest)throw Error('Phase is no longer available.');dest.push(nt)}
    mutate(p);
- },t?'Save':'Add')
+ },t?'Save':'Add');if(!t)dlg.querySelector('[name=name]').focus();
 }
 function logs(p){return '<div class="row"><h2>Progress log</h2>'+btn('+ Entry','new-entry','primary','data-list="logs"')+'</div>'+entryList(p.logs,'logs')}
 function entryList(a,key){return a.length?[...a].sort((x,y)=>y.date.localeCompare(x.date)).map(x=>'<div class="card"><div class="row"><small>'+esc(x.date)+'</small>'+btn('Edit','edit-entry','plain','data-list="'+key+'" data-id="'+x.id+'"')+'</div><p class="textblock">'+esc(x.text)+'</p>'+btn('Delete','delete-entry','danger','data-list="'+key+'" data-id="'+x.id+'"')+'</div>').join(''):'<div class="card empty">No entries yet.</div>'}
@@ -91,16 +91,19 @@ function resourceSection(p,key,label){return '<div class="card"><div class="row"
 function statusSelect(t){
  return '<label class="sr" for="status-'+esc(t.id)+'">Status for '+esc(t.name)+'</label><select id="status-'+esc(t.id)+'" class="task-status" data-action="task-status" data-id="'+esc(t.id)+'">'+taskStatusOptions(t)+'</select>'
 }
+let taskSort='manual';
+function sortedTasks(items,get=x=>x){return taskSort==='manual'?items:[...items].sort((a,b)=>(get(a)[taskSort]||'9999-99-99').localeCompare(get(b)[taskSort]||'9999-99-99'))}
 function boardCard(t,phase){
  const c=counts([t]),sub=t.subtasks?.length;
  return '<article class="kanban-card"><button class="task-open" data-action="open-task" data-id="'+esc(t.id)+'"><span class="task-symbol" aria-hidden="true">'+(complete(t)?'✓':taskStatus(t)==='in-progress'?'◐':'○')+'</span><span class="task-title">'+esc(t.name)+'</span><span aria-hidden="true" class="task-chevron">›</span></button>'
  +(phase?'<div class="phase-label">'+esc(phase.name)+'</div>':'')
  +(sub?'<div class="task-subcount">'+c.done+'/'+c.total+' subtasks</div>':'')
- +statusSelect(t)+'</article>'
+ +'</article>'
 }
 function board(p){
- const items=boardItems(p);
+ const items=sortedTasks(boardItems(p),x=>x.t);
  return '<div class="row board-title"><h2>Task board</h2>'+btn('+ Task','new-task','primary','data-choose-phase="1"')+'</div>'
+ +'<label>Sort by <select aria-label="Sort tasks" data-action="sort-tasks">'+[['manual','Manual'],['start','Start date'],['due','Target date']].map(([v,l])=>'<option value="'+v+'" '+(taskSort===v?'selected':'')+'>'+l+'</option>').join('')+'</select></label>'
  +'<div class="board-jumps" aria-label="Jump to column">'+TASK_COLUMNS.map(([key,label])=>btn(label,'jump-column','jump '+key,'data-column="'+key+'"')).join('')+'</div>'
  +'<div class="kanban" id="kanban" aria-label="Task board">'+TASK_COLUMNS.map(([key,label])=>{
    const group=items.filter(({t})=>taskStatus(t)===key);
@@ -121,8 +124,8 @@ function taskDetails(p,q){
  +(t.notes?'<div class="detail-field"><h3>Notes</h3><p class="textblock">'+esc(t.notes)+'</p></div>':'')
  +((t.start||t.due)?'<div class="detail-field"><h3>Dates</h3>'+(t.start?'<p class="date">Start · '+esc(t.start)+'</p>':'')+(t.due?'<p>'+dateLabel(t.due,complete(t))+'</p>':'')+'</div>':'')
  +(t.subtasks.length?progress(c):'')+'</div>'
- +'<div class="row section"><h2>Subtasks</h2>'+btn('+ Subtask','new-subtask','primary','data-id="'+esc(t.id)+'"')+'</div>'
- +(t.subtasks.length?'<div class="subtask-grid">'+t.subtasks.map(x=>boardCard(x,null)).join('')+'</div>':'<div class="card empty">No subtasks yet.</div>')
+ +'<div class="row section"><h2>Tasks</h2>'+btn('+','new-subtask','primary','data-id="'+esc(t.id)+'" aria-label="Add task"')+'</div>'
+ +(t.subtasks.length?'<div class="subtask-grid">'+sortedTasks(t.subtasks).map(x=>boardCard(x,null)).join('')+'</div>':'')
 }
 const WORKSPACE_TABS=[['Overview','▤'],['Tasks','✓'],['Progress','◔']];
 const photoCache=new Map();
@@ -297,7 +300,7 @@ case 'new-phase':case 'edit-phase':modal(ph?'Edit phase':'New phase',field('Phas
 case 'move-phase':move(p.phases,ph,d.dir);mutate(p);render();break;
 case 'delete-phase':if(confirm('Delete phase and all its tasks?')){remove(p.phases,ph);mutate(p);render()}break;
 case 'new-task':editTask(null,d.phase?p.phases.find(x=>x.id===d.phase).tasks:p.tasks,p,d.status||'todo',!!d.choosePhase);break;
-case 'task-menu':dlg.innerHTML='<div class="row"><h2>'+esc(q.t.name)+'</h2>'+btn('✕','close-dialog','plain')+'</div><div class="stack">'+btn('Edit task','edit-task','','data-id="'+q.t.id+'"')+btn('+ Subtask','new-subtask','','data-id="'+q.t.id+'"')+btn('Move up','move-task','','data-id="'+q.t.id+'" data-dir="-1"')+btn('Move down','move-task','','data-id="'+q.t.id+'" data-dir="1"')+btn('Delete task','delete-task','danger','data-id="'+q.t.id+'"')+'</div>';dlg.showModal();break;
+case 'task-menu':dlg.innerHTML='<div class="row"><h2>'+esc(q.t.name)+'</h2>'+btn('✕','close-dialog','plain')+'</div><div class="stack">'+btn('Edit task','edit-task','','data-id="'+q.t.id+'"')+btn('+','new-subtask','','data-id="'+q.t.id+'" aria-label="Add task"')+btn('Move up','move-task','','data-id="'+q.t.id+'" data-dir="-1"')+btn('Move down','move-task','','data-id="'+q.t.id+'" data-dir="1"')+btn('Delete task','delete-task','danger','data-id="'+q.t.id+'"')+'</div>';dlg.showModal();break;
 case 'edit-task':if(dlg.open)dlg.close();editTask(q.t,q.a,p);break;
 case 'new-subtask':if(dlg.open)dlg.close();editTask(null,q.t.subtasks,p);break;
 case 'move-task':{const i=q.a.indexOf(q.t),dir=Number(d.dir);let j=i+dir;if(!q.parent){while(j>=0&&j<q.a.length&&taskStatus(q.a[j])!==taskStatus(q.t))j+=dir}if(j>=0&&j<q.a.length){[q.a[i],q.a[j]]=[q.a[j],q.a[i]];mutate(p)}if(dlg.open)dlg.close();render();break;}
@@ -320,7 +323,7 @@ case 'update':await checkUpdate();break;
 }}catch(err){alert(err.message||String(err))}});
 dlg.addEventListener('cancel',e=>{if(dlg.querySelector('[type=submit]:disabled'))e.preventDefault()});
 document.addEventListener('change',e=>{
- const el=e.target,a=el.dataset.action;if(!['toggle-task','task-status'].includes(a))return;
+ const el=e.target,a=el.dataset.action;if(a==='sort-tasks'){taskSort=el.value;render();return}if(!['toggle-task','task-status'].includes(a))return;
  const p=curr(),q=p&&findTask(p,el.dataset.id);if(!q)return;
  if(a==='toggle-task'){setDone(q.t,el.checked);mutate(p)}
  else if(setTaskStatus(q.t,el.value))mutate(p);
