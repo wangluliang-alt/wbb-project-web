@@ -1,6 +1,6 @@
 'use strict';
-const VERSION='1.2.1+d21996a3667d', URL_BASE='https://dvfnbeuwnuvnynrgvugf.supabase.co', KEY='sb_publishable_gYpZD45D4IhyVb1HaxaBtw_ZH7v5hgq', BUCKET='project-attachments';
-const SOURCE_COMMIT='d21996a3667dd86fd11e20f9edb394245bd40c11';
+const VERSION='1.2.1+aecf1fc06283', URL_BASE='https://dvfnbeuwnuvnynrgvugf.supabase.co', KEY='sb_publishable_gYpZD45D4IhyVb1HaxaBtw_ZH7v5hgq', BUCKET='project-attachments';
+const SOURCE_COMMIT='aecf1fc06283faab5d295d5c161465f15409ea39';
 const api=window.supabase?.createClient(URL_BASE,KEY,{auth:{storageKey:'wbb-project-auth-v1',persistSession:true,autoRefreshToken:true,detectSessionInUrl:false}});
 const $=s=>document.querySelector(s), esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])), id=()=>crypto.randomUUID(), today=()=>new Date().toLocaleDateString('en-CA',{timeZone:'Asia/Singapore'}), now=()=>new Date().toISOString(), statuses=['Idea','Planning','In Progress','On Hold','Completed'], colors={Lavender:['#6858be','#eae6fc'],Sage:['#387b62','#dceee5'],Sky:['#3d74ac','#dceafa'],Rose:['#a35479','#f4e3ec']};
 const empty=()=>({projects:[],categories:[],prefs:{font:100,accent:'Lavender',dark:false}}), makeProject=name=>({id:id(),name,status:'Idea',category:'',description:'',objectives:'',scope:'',start:'',due:'',plan:'',tasks:[],phases:[],logs:[],resources:[],deliverables:[],reviews:[],updated:now()}), makeTask=name=>({id:id(),name,description:'',notes:'',start:'',due:'',done:false,taskStatus:'todo',subtasks:[]});
@@ -72,13 +72,18 @@ function editTask(t,arr,p,initial='todo',choosePhase=false){
  const starting=t?taskStatus(t):initial;
  const statusOpts=TASK_COLUMNS.map(([key,label])=>'<option value="'+key+'" '+(key===starting?'selected':'')+'>'+label+'</option>').join('');
  const phaseOpts='<option value="">Project task</option>'+p.phases.map(x=>'<option value="'+esc(x.id)+'">'+esc(x.name)+'</option>').join('');
- modal(t?'Edit task':'New task',field('Task name','name',t?.name||'','text','required')+field('Status','taskStatus',statusOpts,'select')+(choosePhase&&p.phases.length?field('Phase (optional)','phase',phaseOpts,'select'):'')+ta('Description','description',t?.description||'')+ta('Notes','notes',t?.notes||'')+field('Start date','start',t?.start||'','date')+field('Target date','due',t?.due||'','date'),f=>{
+ const optional=(label,body)=>'<details style="margin:10px 0"><summary style="cursor:pointer;color:var(--accent);font-weight:600;padding:8px 0">+ '+label+'</summary>'+body+'</details>';
+ const nameField=field('Task name','name',t?.name||'','text','required');
+ const dates=field('Start date','start',t?.start||'','date')+field('Target date','due',t?.due||'','date');
+ const notes=ta('Description','description',t?.description||'')+ta('Notes','notes',t?.notes||'');
+ const phaseField=choosePhase&&p.phases.length?field('Phase (optional)','phase',phaseOpts,'select'):'';
+ modal(t?'Edit task':'New task',nameField+(t?field('Status','taskStatus',statusOpts,'select')+phaseField+notes+dates:optional('Dates',dates)+optional('Notes',notes)+(phaseField?optional('Phase',phaseField):'')),f=>{
    if(!f.name.trim())throw Error('Enter a task name.');
    let {taskStatus:next,phase,...fields}=f;
    if(t){if(next!==taskStatus(t)&&!setTaskStatus(t,next))throw Error('Status change cancelled.');Object.assign(t,fields,{name:f.name.trim()})}
-   else {const nt={...makeTask(f.name.trim()),...fields,name:f.name.trim()};setTaskStatus(nt,next);const dest=choosePhase&&phase?p.phases.find(x=>x.id===phase)?.tasks:arr;if(!dest)throw Error('Phase is no longer available.');dest.push(nt)}
+   else {const nt={...makeTask(f.name.trim()),...fields,name:f.name.trim()};setTaskStatus(nt,'todo');const dest=choosePhase&&phase?p.phases.find(x=>x.id===phase)?.tasks:arr;if(!dest)throw Error('Phase is no longer available.');dest.push(nt)}
    mutate(p);
- },t?'Save':'Create task')
+ },t?'Save':'Add')
 }
 function logs(p){return '<div class="row"><h2>Progress log</h2>'+btn('+ Entry','new-entry','primary','data-list="logs"')+'</div>'+entryList(p.logs,'logs')}
 function entryList(a,key){return a.length?[...a].sort((x,y)=>y.date.localeCompare(x.date)).map(x=>'<div class="card"><div class="row"><small>'+esc(x.date)+'</small>'+btn('Edit','edit-entry','plain','data-list="'+key+'" data-id="'+x.id+'"')+'</div><p class="textblock">'+esc(x.text)+'</p>'+btn('Delete','delete-entry','danger','data-list="'+key+'" data-id="'+x.id+'"')+'</div>').join(''):'<div class="card empty">No entries yet.</div>'}
