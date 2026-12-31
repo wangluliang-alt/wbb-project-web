@@ -1,4 +1,4 @@
-const CACHE='wbb-project-1.2.1+dbbd22c7af68', ENTRY='./app.dbbd22c7af68.js';
+const CACHE='wbb-project-1.2.1+2b413deedfd1', ENTRY='./app.2b413deedfd1.js';
 const SHELL=['./','./index.html',ENTRY,'./icon.svg','./icon-192.png','./icon-512.png','./manifest.webmanifest','https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js'];
 const scope=new URL(self.registration.scope);
 const shellURLs=new Set(SHELL.map(path=>new URL(path,scope).href));
