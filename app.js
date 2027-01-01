@@ -1,9 +1,9 @@
 'use strict';
-const VERSION='1.2.1+2b413deedfd1', URL_BASE='https://dvfnbeuwnuvnynrgvugf.supabase.co', KEY='sb_publishable_gYpZD45D4IhyVb1HaxaBtw_ZH7v5hgq', BUCKET='project-attachments';
-const SOURCE_COMMIT='2b413deedfd15e14c1198d260edccbec6c2769dc';
+const VERSION='1.2.1+afe9d1772970', URL_BASE='https://dvfnbeuwnuvnynrgvugf.supabase.co', KEY='sb_publishable_gYpZD45D4IhyVb1HaxaBtw_ZH7v5hgq', BUCKET='project-attachments';
+const SOURCE_COMMIT='afe9d1772970bb5858efe12d14ab11639f6c55f6';
 const api=window.supabase?.createClient(URL_BASE,KEY,{auth:{storageKey:'wbb-project-auth-v1',persistSession:true,autoRefreshToken:true,detectSessionInUrl:false}});
 const $=s=>document.querySelector(s), esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])), id=()=>crypto.randomUUID(), today=()=>new Date().toLocaleDateString('en-CA',{timeZone:'Asia/Singapore'}), now=()=>new Date().toISOString(), statuses=['Idea','Planning','In Progress','On Hold','Completed'], colors={Lavender:['#6858be','#eae6fc'],Sage:['#387b62','#dceee5'],Sky:['#3d74ac','#dceafa'],Rose:['#a35479','#f4e3ec']};
-const empty=()=>({projects:[],categories:[],prefs:{font:100,accent:'Lavender',dark:false}}), makeProject=name=>({id:id(),name,status:'Idea',category:'',description:'',objectives:'',scope:'',start:'',due:'',plan:'',tasks:[],phases:[],logs:[],resources:[],deliverables:[],reviews:[],updated:now()}), makeTask=name=>({id:id(),name,description:'',notes:'',start:'',due:'',done:false,taskStatus:'todo',subtasks:[]});
+const empty=()=>({projects:[],categories:[],prefs:{font:100,accent:'Lavender',dark:false}}), makeProject=name=>({id:id(),name,status:'Idea',category:'',description:'',objectives:'',scope:'',start:'',due:'',plan:'',tasks:[],phases:[],logs:[],resources:[],deliverables:[],reviews:[],updated:now()}), makeTask=name=>({id:id(),name,description:'',notes:'',start:'',due:'',done:false,taskStatus:'todo',subtasks:[],createdAt:now(),updatedAt:now()});
 const leaves=tasks=>tasks.flatMap(t=>t.subtasks?.length?leaves(t.subtasks):[t]), allTasks=p=>[...p.tasks,...p.phases.flatMap(x=>x.tasks)], counts=tasks=>{let a=leaves(tasks);return {total:a.length,done:a.filter(x=>x.done).length,pct:a.length?Math.round(100*a.filter(x=>x.done).length/a.length):null}}, complete=t=>{const c=counts([t]);return c.total>0&&c.done===c.total};
 const TASK_COLUMNS=[['todo','To Do'],['in-progress','In Progress'],['completed','Completed']];
 function taskStatus(t){
@@ -12,7 +12,7 @@ function taskStatus(t){
  return 'todo';
 }
 // done is authoritative for leaves; do not migrate or mutate old snapshots on load.
-function setDone(t,v){t.done=v;t.taskStatus=v?'completed':'todo';(t.subtasks||[]).forEach(x=>setDone(x,v))}
+function setDone(t,v){if(t.done!==v||t.taskStatus!==(v?'completed':'todo'))t.updatedAt=now();t.done=v;t.taskStatus=v?'completed':'todo';(t.subtasks||[]).forEach(x=>setDone(x,v))}
 function setTaskStatus(t,v){
  if(!TASK_COLUMNS.some(([key])=>key===v)||taskStatus(t)===v)return false;
  if(v==='completed'){setDone(t,true);return true}
@@ -23,7 +23,7 @@ function setTaskStatus(t,v){
  // Starting a partially complete group keeps its existing completed subtasks.
  // Reopening a fully complete group explicitly reopens all leaves.
  if(complete(t))setDone(t,false);
- t.done=false;t.taskStatus='in-progress';return true;
+ t.done=false;t.taskStatus='in-progress';t.updatedAt=now();return true;
 }
 function boardItems(p){return [...p.tasks.map(t=>({t,phase:null})),...p.phases.flatMap(phase=>phase.tasks.map(t=>({t,phase})))]}
 function taskStatusOptions(t){return TASK_COLUMNS.map(([key,label])=>'<option value="'+key+'" '+(taskStatus(t)===key?'selected':'')+'>'+label+'</option>').join('')}
@@ -80,7 +80,7 @@ function editTask(t,arr,p,initial='todo',choosePhase=false){
  modal(t?'Edit task':'New task',nameField+(t?field('Status','taskStatus',statusOpts,'select')+phaseField+notes+dates:optional('Dates',dates)+optional('Notes',notes)+(phaseField?optional('Phase',phaseField):'')),f=>{
    if(!f.name.trim())throw Error('Enter a task name.');
    let {taskStatus:next,phase,...fields}=f;
-   if(t){if(next!==taskStatus(t)&&!setTaskStatus(t,next))throw Error('Status change cancelled.');Object.assign(t,fields,{name:f.name.trim()})}
+   if(t){if(next!==taskStatus(t)&&!setTaskStatus(t,next))throw Error('Status change cancelled.');Object.assign(t,fields,{name:f.name.trim(),updatedAt:now()})}
    else {const name=f.name.trim().replace(/^./u,c=>c.toUpperCase());const nt={...makeTask(name),...fields,name};setTaskStatus(nt,'todo');const dest=choosePhase&&phase?p.phases.find(x=>x.id===phase)?.tasks:arr;if(!dest)throw Error('Phase is no longer available.');dest.push(nt)}
    mutate(p);
  },t?'Save':'Add');if(!t)dlg.querySelector('[name=name]').focus();
@@ -92,7 +92,7 @@ function statusSelect(t){
  return '<label class="sr" for="status-'+esc(t.id)+'">Status for '+esc(t.name)+'</label><select id="status-'+esc(t.id)+'" class="task-status" data-action="task-status" data-id="'+esc(t.id)+'">'+taskStatusOptions(t)+'</select>'
 }
 let taskSort='manual';
-function sortedTasks(items,get=x=>x){return taskSort==='manual'?items:[...items].sort((a,b)=>(get(a)[taskSort]||'9999-99-99').localeCompare(get(b)[taskSort]||'9999-99-99'))}
+function sortedTasks(items,get=x=>x){return taskSort==='manual'?items:[...items].sort((a,b)=>['createdAt','updatedAt'].includes(taskSort)?(get(b)[taskSort]||'').localeCompare(get(a)[taskSort]||''):(get(a)[taskSort]||'9999-99-99').localeCompare(get(b)[taskSort]||'9999-99-99'))}
 function boardCard(t,phase){
  const c=counts([t]),sub=t.subtasks?.length;
  return '<article class="kanban-card"><button class="task-open" data-action="open-task" data-id="'+esc(t.id)+'"><span class="task-symbol" aria-hidden="true">'+(complete(t)?'✓':taskStatus(t)==='in-progress'?'◐':'○')+'</span><span class="task-title">'+esc(t.name)+'</span><span aria-hidden="true" class="task-chevron">›</span></button>'
@@ -103,7 +103,7 @@ function boardCard(t,phase){
 function board(p){
  const items=sortedTasks(boardItems(p),x=>x.t);
  return '<div class="row board-title"><h2>Task board</h2>'+btn('+ Task','new-task','primary','data-choose-phase="1"')+'</div>'
- +'<label>Sort by <select aria-label="Sort tasks" data-action="sort-tasks">'+[['manual','Manual'],['start','Start date'],['due','Target date']].map(([v,l])=>'<option value="'+v+'" '+(taskSort===v?'selected':'')+'>'+l+'</option>').join('')+'</select></label>'
+ +'<label>Sort by <select aria-label="Sort tasks" data-action="sort-tasks">'+[['manual','Manual'],['start','Start date'],['due','Target date'],['updatedAt','Last edited'],['createdAt','Recently added']].map(([v,l])=>'<option value="'+v+'" '+(taskSort===v?'selected':'')+'>'+l+'</option>').join('')+'</select></label>'
  +'<div class="board-jumps" aria-label="Jump to column">'+TASK_COLUMNS.map(([key,label])=>btn(label,'jump-column','jump '+key,'data-column="'+key+'"')).join('')+'</div>'
  +'<div class="kanban" id="kanban" aria-label="Task board">'+TASK_COLUMNS.map(([key,label])=>{
    const group=items.filter(({t})=>taskStatus(t)===key);
