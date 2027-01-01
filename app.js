@@ -1,6 +1,6 @@
 'use strict';
-const VERSION='1.2.1+afe9d1772970', URL_BASE='https://dvfnbeuwnuvnynrgvugf.supabase.co', KEY='sb_publishable_gYpZD45D4IhyVb1HaxaBtw_ZH7v5hgq', BUCKET='project-attachments';
-const SOURCE_COMMIT='afe9d1772970bb5858efe12d14ab11639f6c55f6';
+const VERSION='1.2.1+1377f5d151b4', URL_BASE='https://dvfnbeuwnuvnynrgvugf.supabase.co', KEY='sb_publishable_gYpZD45D4IhyVb1HaxaBtw_ZH7v5hgq', BUCKET='project-attachments';
+const SOURCE_COMMIT='1377f5d151b4325da37cb96f713d84ca15887df8';
 const api=window.supabase?.createClient(URL_BASE,KEY,{auth:{storageKey:'wbb-project-auth-v1',persistSession:true,autoRefreshToken:true,detectSessionInUrl:false}});
 const $=s=>document.querySelector(s), esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])), id=()=>crypto.randomUUID(), today=()=>new Date().toLocaleDateString('en-CA',{timeZone:'Asia/Singapore'}), now=()=>new Date().toISOString(), statuses=['Idea','Planning','In Progress','On Hold','Completed'], colors={Lavender:['#6858be','#eae6fc'],Sage:['#387b62','#dceee5'],Sky:['#3d74ac','#dceafa'],Rose:['#a35479','#f4e3ec']};
 const empty=()=>({projects:[],categories:[],prefs:{font:100,accent:'Lavender',dark:false}}), makeProject=name=>({id:id(),name,status:'Idea',category:'',description:'',objectives:'',scope:'',start:'',due:'',plan:'',tasks:[],phases:[],logs:[],resources:[],deliverables:[],reviews:[],updated:now()}), makeTask=name=>({id:id(),name,description:'',notes:'',start:'',due:'',done:false,taskStatus:'todo',subtasks:[],createdAt:now(),updatedAt:now()});
@@ -81,7 +81,7 @@ function editTask(t,arr,p,initial='todo',choosePhase=false){
    if(!f.name.trim())throw Error('Enter a task name.');
    let {taskStatus:next,phase,...fields}=f;
    if(t){if(next!==taskStatus(t)&&!setTaskStatus(t,next))throw Error('Status change cancelled.');Object.assign(t,fields,{name:f.name.trim(),updatedAt:now()})}
-   else {const name=f.name.trim().replace(/^./u,c=>c.toUpperCase());const nt={...makeTask(name),...fields,name};setTaskStatus(nt,'todo');const dest=choosePhase&&phase?p.phases.find(x=>x.id===phase)?.tasks:arr;if(!dest)throw Error('Phase is no longer available.');dest.push(nt)}
+   else {const name=f.name.trim().replace(/^./u,c=>c.toUpperCase());const nt={...makeTask(name),...fields,name};setTaskStatus(nt,'todo');const dest=choosePhase&&phase?p.phases.find(x=>x.id===phase)?.tasks:arr;if(!dest)throw Error('Phase is no longer available.');dest.push(nt);const parent=findTask(p,nt.id)?.parent;if(parent)parent.updatedAt=now()}
    mutate(p);
  },t?'Save':'Add');if(!t)dlg.querySelector('[name=name]').focus();
 }
@@ -92,7 +92,8 @@ function statusSelect(t){
  return '<label class="sr" for="status-'+esc(t.id)+'">Status for '+esc(t.name)+'</label><select id="status-'+esc(t.id)+'" class="task-status" data-action="task-status" data-id="'+esc(t.id)+'">'+taskStatusOptions(t)+'</select>'
 }
 let taskSort='manual';
-function sortedTasks(items,get=x=>x){return taskSort==='manual'?items:[...items].sort((a,b)=>['createdAt','updatedAt'].includes(taskSort)?(get(b)[taskSort]||'').localeCompare(get(a)[taskSort]||''):(get(a)[taskSort]||'9999-99-99').localeCompare(get(b)[taskSort]||'9999-99-99'))}
+function taskStamp(t,mode){const parse=v=>{const n=Date.parse(v||'');return Number.isFinite(n)?n:0};const created=parse(t.createdAt);return mode==='createdAt'?created:Math.max(created,parse(t.updatedAt),...(t.subtasks||[]).map(x=>taskStamp(x,mode)))}
+function sortedTasks(items,get=x=>x){if(taskSort==='manual')return items;if(['createdAt','updatedAt'].includes(taskSort))return items.map((item,index)=>({item,index})).sort((a,b)=>{const x=get(a.item),y=get(b.item);return taskStamp(y,taskSort)-taskStamp(x,taskSort)||b.index-a.index}).map(x=>x.item);return [...items].sort((a,b)=>(get(a)[taskSort]||'9999-99-99').localeCompare(get(b)[taskSort]||'9999-99-99'))}
 function boardCard(t,phase){
  const c=counts([t]),sub=t.subtasks?.length;
  return '<article class="kanban-card"><button class="task-open" data-action="open-task" data-id="'+esc(t.id)+'"><span class="task-symbol" aria-hidden="true">'+(complete(t)?'✓':taskStatus(t)==='in-progress'?'◐':'○')+'</span><span class="task-title">'+esc(t.name)+'</span><span aria-hidden="true" class="task-chevron">›</span></button>'
@@ -323,7 +324,7 @@ case 'task-menu':dlg.innerHTML='<div class="row"><h2>'+esc(q.t.name)+'</h2>'+btn
 case 'edit-task':if(dlg.open)dlg.close();editTask(q.t,q.a,p);break;
 case 'new-subtask':if(dlg.open)dlg.close();editTask(null,q.t.subtasks,p);break;
 case 'move-task':{const i=q.a.indexOf(q.t),dir=Number(d.dir);let j=i+dir;if(!q.parent){while(j>=0&&j<q.a.length&&taskStatus(q.a[j])!==taskStatus(q.t))j+=dir}if(j>=0&&j<q.a.length){[q.a[i],q.a[j]]=[q.a[j],q.a[i]];mutate(p)}if(dlg.open)dlg.close();render();break;}
-case 'delete-task':if(confirm('Delete this task and its subtasks?')){remove(q.a,q.t);if(tid===q.t.id)tid=q.parent?.id||null;mutate(p);if(dlg.open)dlg.close();render()}break;
+case 'delete-task':if(confirm('Delete this task and its subtasks?')){remove(q.a,q.t);if(q.parent)q.parent.updatedAt=now();if(tid===q.t.id)tid=q.parent?.id||null;mutate(p);if(dlg.open)dlg.close();render()}break;
 case 'new-entry':case 'edit-entry':modal(d.list==='reviews'?'Review & takeaways':'Progress log',field('Date','date',item?.date||today(),'date','required')+field('Notes','text',item?.text||'','textarea','required'),f=>{if(item)Object.assign(item,f);else list.push({id:id(),...f});mutate(p)});break;
 case 'delete-entry':if(confirm('Delete this entry?')){remove(list,item);mutate(p);render()}break;
 case 'new-link':modal('Add link',field('Name','name','','text','required')+field('URL','url','','url','required'),f=>{list.push({id:id(),name:f.name,url:validLink(f.url)});mutate(p)});break;
